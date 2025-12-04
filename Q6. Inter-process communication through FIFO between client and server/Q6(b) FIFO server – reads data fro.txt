@@ -1,0 +1,29 @@
+/* Q6(b): FIFO server – reads data from named pipe */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+
+#define FIFO_NAME "/tmp/myfifo"
+
+int main(void)
+{
+    int fd;
+    char buf[150];
+
+    mkfifo(FIFO_NAME, 0666);
+
+    fd = open(FIFO_NAME, O_RDONLY);
+    if (fd == -1) {
+        perror("open FIFO failed");
+        exit(1);
+    }
+
+    read(fd, buf, sizeof(buf));
+    printf("Server: data received from client: %s\n", buf);
+
+    close(fd);
+    return 0;
+}

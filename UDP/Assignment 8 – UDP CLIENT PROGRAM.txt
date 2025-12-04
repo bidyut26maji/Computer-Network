@@ -1,0 +1,47 @@
+/* Assignment 8 – UDP CLIENT PROGRAM */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+
+#define PORT 6000
+#define SERVER_IP "127.0.0.1"   /* change to server IP in lab */
+
+int main()
+{
+    int sockfd;
+    char buffer[100];
+    struct sockaddr_in serv_addr;
+    socklen_t serv_len = sizeof(serv_addr);
+
+    /* Create UDP socket */
+    sockfd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (sockfd < 0) {
+        perror("Cannot create socket");
+        exit(1);
+    }
+
+    memset(&serv_addr, 0, sizeof(serv_addr));
+    serv_addr.sin_family = AF_INET;
+    serv_addr.sin_port = htons(PORT);
+    serv_addr.sin_addr.s_addr = inet_addr(SERVER_IP);
+
+    /* Send message to server */
+    strcpy(buffer, "Hello UDP Server! Are you there?");
+    sendto(sockfd, buffer, strlen(buffer) + 1, 0,
+           (struct sockaddr *)&serv_addr, serv_len);
+
+    /* Receive response */
+    recvfrom(sockfd, buffer, sizeof(buffer), 0,
+             (struct sockaddr *)&serv_addr, &serv_len);
+
+    printf("UDP CLIENT: Reply from server: %s\n", buffer);
+
+    close(sockfd);
+    return 0;
+}

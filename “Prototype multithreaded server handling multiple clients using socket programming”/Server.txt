@@ -1,0 +1,126 @@
+/* Multithreaded TCP Server – handles multiple clients simultaneously */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <pthread.h>
+
+#define PORT 6000
+#define MAX_CLIENTS 50
+
+void *handle_client(void *arg)
+{
+    int newsockfd = *(int *)arg;
+    free(arg);                   // free allocated memory for socket
+    char buffer[256];
+    int n;
+
+    printf("New client handler thread started.\n");
+
+    while (1) {
+        memset(buffer, 0, sizeof(buffer));
+
+        n = read(newsockfd, buffer, sizeof(buffer));
+        if (n <= 0) {
+            printf("Client disconnected or read error.\n");
+            break;
+        }
+
+        printf("Received from client: %s\n", buffer);
+
+        // If client sends "exit" (case-insensitive), close connection
+        if (strncmp(buffer, "exit", 4) == 0 ||
+            strncmp(buffer, "EXIT", 4) == 0) {
+            printf("Client requested to close connection.\n");
+            break;
+        }
+
+        // Prepare reply
+        char reply[300];
+        snprintf(reply, sizeof(reply), "Server echo: %s", buffer);
+
+        n = write(newsockfd, reply, strlen(reply) + 1);
+        if (n <= 0) {
+            printf("Write error. Closing client.\n");
+            break;
+        }
+    }
+
+    close(newsockfd);
+    printf("Client handler thread exiting.\n");
+    pthread_exit(NULL);
+}
+
+int main()
+{
+    int sockfd;
+    struct sockaddr_in serv_addr, cli_addr;
+    socklen_t clilen;
+    int opt = 1;
+
+    // Create TCP socket
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0) {
+        perror("Socket creation failed");
+        exit(1);
+    }
+
+    // Allow fast reuse of the address
+    setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+
+    memset(&serv_addr, 0, sizeof(serv_addr));
+    serv_addr.sin_family      = AF_INET;
+    serv_addr.sin_addr.s_addr = INADDR_ANY;
+    serv_addr.sin_port        = htons(PORT);
+
+    // Bind socket to address
+    if (bind(sockfd, (struct sockaddr *)&serv_addr, sizeof(serv_addr)) < 0) {
+        perror("Bind failed");
+        close(sockfd);
+        exit(1);
+    }
+
+    // Listen for incoming connections
+    if (listen(sockfd, 5) < 0) {
+        perror("Listen failed");
+        close(sockfd);
+        exit(1);
+    }
+
+    printf("Multithreaded server started on port %d\n", PORT);
+
+    while (1) {
+        clilen = sizeof(cli_addr);
+        int *newsockfd = malloc(sizeof(int));
+        if (newsockfd == NULL) {
+            perror("malloc failed");
+            continue;
+        }
+
+        *newsockfd = accept(sockfd, (struct sockaddr *)&cli_addr, &clilen);
+        if (*newsockfd < 0) {
+            perror("Accept failed");
+            free(newsockfd);
+            continue;
+        }
+
+        printf("New client connected. Creating thread...\n");
+
+        pthread_t tid;
+        if (pthread_create(&tid, NULL, handle_client, newsockfd) != 0) {
+            perror("pthread_create failed");
+            close(*newsockfd);
+            free(newsockfd);
+        } else {
+            // Detach thread so resources are freed automatically when it finishes
+            pthread_detach(tid);
+        }
+    }
+
+    close(sockfd);
+    return 0;
+}

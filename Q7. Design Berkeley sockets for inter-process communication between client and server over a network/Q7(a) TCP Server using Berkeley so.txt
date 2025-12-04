@@ -1,0 +1,60 @@
+/* Q7(a): TCP Server using Berkeley sockets */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+
+#define PORT 6000
+#define BACKLOG 5
+
+int main(void)
+{
+    int sockfd, newsockfd;
+    struct sockaddr_in serv_addr, cli_addr;
+    socklen_t clilen;
+    char buffer[100];
+
+    /* create socket */
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0) {
+        perror("Cannot create socket");
+        exit(1);
+    }
+
+    memset(&serv_addr, 0, sizeof(serv_addr));
+    serv_addr.sin_family      = AF_INET;
+    serv_addr.sin_addr.s_addr = INADDR_ANY;
+    serv_addr.sin_port        = htons(PORT);
+
+    if (bind(sockfd, (struct sockaddr *)&serv_addr, sizeof(serv_addr)) < 0) {
+        perror("Bind failed");
+        exit(1);
+    }
+
+    listen(sockfd, BACKLOG);
+    printf("Server waiting for client...\n");
+
+    clilen = sizeof(cli_addr);
+    newsockfd = accept(sockfd, (struct sockaddr *)&cli_addr, &clilen);
+    if (newsockfd < 0) {
+        perror("Accept failed");
+        exit(1);
+    }
+
+    /* receive from client */
+    read(newsockfd, buffer, sizeof(buffer));
+    printf("Message from client: %s\n", buffer);
+
+    /* send reply */
+    strcpy(buffer, "Hello client, I am server.");
+    write(newsockfd, buffer, strlen(buffer) + 1);
+
+    close(newsockfd);
+    close(sockfd);
+
+    return 0;
+}

@@ -1,0 +1,41 @@
+/* Q4(a): Receiver – reads message from message queue */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/types.h>
+#include <sys/ipc.h>
+#include <sys/msg.h>
+
+#define MAX_TEXT 100
+
+struct msgbuf {
+    long mtype;
+    char mtext[MAX_TEXT];
+};
+
+int main(void)
+{
+    int msqid;
+    key_t key = (key_t)1234;
+    struct msgbuf message;
+
+    /* Create or get message queue */
+    msqid = msgget(key, IPC_CREAT | 0666);
+    if (msqid == -1) {
+        perror("msgget failed");
+        exit(1);
+    }
+
+    printf("Waiting for message...\n");
+
+    /* Receive message of type 1 */
+    if (msgrcv(msqid, &message, sizeof(message.mtext), 1, 0) == -1) {
+        perror("msgrcv failed");
+        exit(1);
+    }
+
+    printf("Message from sender: %s\n", message.mtext);
+
+    return 0;
+}

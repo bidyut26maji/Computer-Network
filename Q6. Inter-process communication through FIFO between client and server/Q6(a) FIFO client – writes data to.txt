@@ -1,0 +1,33 @@
+/* Q6(a): FIFO client – writes data to named pipe */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#define FIFO_NAME "/tmp/myfifo"
+
+int main(void)
+{
+    int fd;
+    char line[150];
+
+    /* ensure FIFO exists */
+    mkfifo(FIFO_NAME, 0666);
+
+    fd = open(FIFO_NAME, O_WRONLY);
+    if (fd == -1) {
+        perror("open FIFO failed");
+        exit(1);
+    }
+
+    printf("Enter one line of text: ");
+    fgets(line, sizeof(line), stdin);
+
+    write(fd, line, strlen(line) + 1);
+    close(fd);
+
+    return 0;
+}

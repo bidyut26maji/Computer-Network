@@ -1,0 +1,26 @@
+/* Q2: Create message queue with file-style permission bits.
+ *     (Permission taken as 0644 – rw-r--r--)
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/types.h>
+#include <sys/ipc.h>
+#include <sys/msg.h>
+
+int main(void)
+{
+    int msqid;
+    key_t key = (key_t)12;   /* same key as notebook */
+
+    msqid = msgget(key, IPC_CREAT | 0644);
+    if (msqid == -1) {
+        perror("msgget failed");
+        exit(1);
+    }
+
+    printf("Message queue created with key = %d and id = %d\n",
+           (int)key, msqid);
+
+    return 0;
+}

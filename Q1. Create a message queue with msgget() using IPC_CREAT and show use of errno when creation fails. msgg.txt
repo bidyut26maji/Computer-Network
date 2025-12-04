@@ -1,0 +1,28 @@
+/* Q1: Create message queue using msgget() with IPC_CREAT
+ *     and display errno when creation fails.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <sys/types.h>
+#include <sys/ipc.h>
+#include <sys/msg.h>
+
+int main(void)
+{
+    int msqid;
+    key_t key = (key_t)12;   /* same fixed key as in notebook */
+
+    msqid = msgget(key, IPC_CREAT | 0600);
+    if (msqid == -1) {
+        perror("msgget failed");
+        printf("errno = %d\n", errno);
+        exit(1);
+    } else {
+        printf("Message queue is created with key value = %d\n", (int)key);
+        printf("Message queue id = %d\n", msqid);
+    }
+
+    return 0;
+}

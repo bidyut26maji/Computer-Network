@@ -1,0 +1,31 @@
+/* Q3: Create message queue with IPC_CREAT | IPC_EXCL
+ *     to detect if the queue already exists.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <sys/types.h>
+#include <sys/ipc.h>
+#include <sys/msg.h>
+
+int main(void)
+{
+    int msqid;
+    key_t key = (key_t)12;
+
+    msqid = msgget(key, IPC_CREAT | IPC_EXCL | 0644);
+    if (msqid == -1) {
+        if (errno == EEXIST) {
+            printf("Message queue already exists for key %d\n", (int)key);
+        } else {
+            perror("msgget failed");
+        }
+        exit(1);
+    }
+
+    printf("New message queue created with key = %d, id = %d\n",
+           (int)key, msqid);
+
+    return 0;
+}

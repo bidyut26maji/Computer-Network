@@ -1,0 +1,84 @@
+/* TCP ITERATIVE SERVER – Reverse the input string from client */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+
+#define PORT 6000
+
+void reverse(char *str)
+{
+    int i, j;
+    char temp;
+    for (i = 0, j = strlen(str) - 1; i < j; i++, j--) {
+        temp = str[i];
+        str[i] = str[j];
+        str[j] = temp;
+    }
+}
+
+int main()
+{
+    int sockfd, newsockfd;
+    struct sockaddr_in serv_addr, cli_addr;
+    socklen_t clilen;
+    char buffer[200];
+
+    /* Create TCP socket */
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0) {
+        perror("Cannot create socket");
+        exit(1);
+    }
+
+    /* Initialize server structure */
+    memset(&serv_addr, 0, sizeof(serv_addr));
+    serv_addr.sin_family = AF_INET;
+    serv_addr.sin_addr.s_addr = INADDR_ANY;
+    serv_addr.sin_port = htons(PORT);
+
+    /* Bind socket */
+    if (bind(sockfd, (struct sockaddr *)&serv_addr, sizeof(serv_addr)) < 0) {
+        perror("Bind failed");
+        exit(1);
+    }
+
+    /* Server listens */
+    listen(sockfd, 5);
+    printf("SERVER READY. Waiting for clients...\n");
+
+    while (1) {
+        clilen = sizeof(cli_addr);
+
+        /* Accept a new client (ITERATIVE) */
+        newsockfd = accept(sockfd, (struct sockaddr *)&cli_addr, &clilen);
+        if (newsockfd < 0) {
+            perror("Accept failed");
+            continue;
+        }
+
+        printf("\nClient connected.\n");
+
+        /* Receive sentence */
+        read(newsockfd, buffer, sizeof(buffer));
+        printf("Received from client: %s\n", buffer);
+
+        /* Reverse the sentence */
+        reverse(buffer);
+
+        /* Send reversed string back */
+        write(newsockfd, buffer, strlen(buffer) + 1);
+
+        printf("Reversed sentence sent back to client.\n");
+
+        /* Close client connection */
+        close(newsockfd);
+    }
+
+    close(sockfd);
+    return 0;
+}

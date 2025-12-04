@@ -1,0 +1,55 @@
+/* TCP ITERATIVE CLIENT – Sends a sentence and receives reversed output */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+
+#define PORT 6000
+#define SERVER_IP "127.0.0.1"
+
+int main()
+{
+    int sockfd;
+    struct sockaddr_in serv_addr;
+    char buffer[200];
+
+    /* Create socket */
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0) {
+        perror("Socket creation failed");
+        exit(1);
+    }
+
+    /* Setup server address */
+    memset(&serv_addr, 0, sizeof(serv_addr));
+    serv_addr.sin_family = AF_INET;
+    serv_addr.sin_port = htons(PORT);
+    serv_addr.sin_addr.s_addr = inet_addr(SERVER_IP);
+
+    /* Connect to server */
+    if (connect(sockfd, (struct sockaddr *)&serv_addr, sizeof(serv_addr)) < 0) {
+        perror("Connection to server failed");
+        exit(1);
+    }
+
+    printf("Enter a sentence: ");
+    fgets(buffer, sizeof(buffer), stdin);
+
+    /* Remove newline */
+    buffer[strcspn(buffer, "\n")] = '\0';
+
+    /* Send sentence to server */
+    write(sockfd, buffer, strlen(buffer) + 1);
+
+    /* Receive reversed sentence */
+    read(sockfd, buffer, sizeof(buffer));
+    printf("Reversed sentence from server: %s\n", buffer);
+
+    close(sockfd);
+    return 0;
+}

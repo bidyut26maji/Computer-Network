@@ -1,0 +1,39 @@
+/* Q4(b): Sender – sends message to message queue */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/types.h>
+#include <sys/ipc.h>
+#include <sys/msg.h>
+
+#define MAX_TEXT 100
+
+struct msgbuf {
+    long mtype;
+    char mtext[MAX_TEXT];
+};
+
+int main(void)
+{
+    int msqid;
+    key_t key = (key_t)1234;
+    struct msgbuf message;
+
+    msqid = msgget(key, IPC_CREAT | 0666);
+    if (msqid == -1) {
+        perror("msgget failed");
+        exit(1);
+    }
+
+    message.mtype = 1;
+    strcpy(message.mtext, "Hello, I am fine, thank you!");
+
+    if (msgsnd(msqid, &message, strlen(message.mtext) + 1, 0) == -1) {
+        perror("msgsnd failed");
+        exit(1);
+    }
+
+    printf("Message sent successfully.\n");
+    return 0;
+}
